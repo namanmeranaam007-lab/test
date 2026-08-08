@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>The Register — Daily Task Tracker</title>
+<link rel="manifest" href="data:application/manifest+json,{%22name%22:%22The%20Register%22,%22short_name%22:%22Register%22,%22display%22:%22standalone%22,%22start_url%22:%22.%22,%22background_color%22:%22%231B2430%22,%22theme_color%22:%22%231B2430%22}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@400;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1B2430;
+    --ink-2:#232F3E;
+    --paper:#F6F1E4;
+    --paper-line:#DED4BB;
+    --text-dark:#24272B;
+    --text-light:#EDE7D9;
+    --muted:#8B93A1;
+    --red:#C1443A;
+    --green:#3F8F6F;
+    --gold:#C9A24B;
+    --blue:#4C6FA5;
+    --purple:#8F6BA8;
+    --teal:#3D8F94;
+    --font-display: 'Zilla Slab', serif;
+    --font-body: 'Inter', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background:var(--ink);
+    color:var(--text-light);
+    font-family:var(--font-body);
+    min-height:100vh;
+    padding-bottom:40px;
+  }
+  .shell{max-width:520px; margin:0 auto; padding:0 16px;}
+
+  /* HEADER */
+  header{
+    padding:28px 16px 18px;
+    text-align:center;
+    border-bottom:1px solid rgba(237,231,217,0.12);
+  }
+  .stamp-mark{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:56px; height:56px; border-radius:50%;
+    border:2px solid var(--gold);
+    font-family:var(--font-display); font-weight:700; font-size:22px;
+    color:var(--gold);
+    margin-bottom:10px;
+    transform:rotate(-4deg);
+  }
+  h1{font-family:var(--font-display); font-weight:700; font-size:26px; letter-spacing:0.5px;}
+  .subtitle{font-family:var(--font-mono); font-size:12px; color:var(--muted); margin-top:4px; text-transform:uppercase; letter-spacing:1.5px;}
+  .date-line{font-family:var(--font-mono); font-size:13px; color:var(--text-light); margin-top:10px; opacity:0.85;}
+
+  /* PERMISSION BANNER */
+  .perm-banner{
+    margin:14px 0; padding:12px 14px; background:var(--ink-2);
+    border:1px dashed var(--gold); border-radius:8px; font-size:13px;
+    display:flex; justify-content:space-between; align-items:center; gap:10px;
+  }
+  .perm-banner button{
+    background:var(--gold); color:var(--ink); border:none; padding:8px 12px;
+    border-radius:6px; font-weight:600; font-size:12px; cursor:pointer; white-space:nowrap;
+  }
+
+  /* TABS */
+  .tabs{display:flex; gap:6px; margin:18px 0 14px; background:var(--ink-2); padding:4px; border-radius:10px;}
+  .tab{
+    flex:1; text-align:center; padding:10px 4px; font-size:13px; font-weight:600;
+    border-radius:7px; cursor:pointer; color:var(--muted); transition:all .2s;
+    font-family:var(--font-body);
+  }
+  .tab.active{background:var(--gold); color:var(--ink);}
+
+  /* NAG BANNER */
+  .nag{
+    background:var(--red); color:var(--text-light); padding:12px 14px; border-radius:8px;
+    margin-bottom:14px; font-size:13px; display:none; animation:pulse 1.8s infinite;
+    font-weight:600;
+  }
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.72;}}
+
+  /* CARD / LEDGER ROW */
+  .panel{display:none;}
+  .panel.active{display:block;}
+  .section-label{
+    font-family:var(--font-mono); font-size:11px; text-transform:uppercase; letter-spacing:1.5px;
+    color:var(--muted); margin:18px 0 8px;
+  }
+  .task-row{
+    background:var(--paper); color:var(--text-dark); border-radius:9px;
+    padding:13px 14px; margin-bottom:9px; display:flex; align-items:center; gap:12px;
+    border-left:5px solid var(--blue); position:relative; overflow:hidden;
+  }
+  .task-row.overdue{border-left-color:var(--red); background:#F7E7E4;}
+  .task-row.done{opacity:0.55;}
+  .task-time{
+    font-family:var(--font-mono); font-size:13px; font-weight:700; color:var(--ink);
+    min-width:52px;
+  }
+  .task-body{flex:1; min-width:0;}
+  .task-title{font-size:14px; font-weight:600; line-height:1.3;}
+  .task-title.strike{text-decoration:line-through; opacity:0.6;}
+  .task-cat{font-family:var(--font-mono); font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-top:2px;}
+  .check-btn{
+    width:34px; height:34px; border-radius:50%; border:2px solid var(--ink);
+    background:transparent; flex-shrink:0; cursor:pointer; display:flex; align-items:center; justify-content:center;
+    font-size:16px; color:var(--ink); transition:all .15s;
+  }
+  .check-btn.checked{background:var(--green); border-color:var(--green); color:#fff;}
+  .del-btn{
+    background:none; border:none; color:var(--muted); font-size:16px; cursor:pointer; padding:4px 6px; flex-shrink:0;
+  }
+  .empty-note{font-size:13px; color:var(--muted); padding:14px 4px; font-style:italic;}
+
+  /* WEEK GRID */
+  .day-chip-row{display:flex; gap:6px; overflow-x:auto; margin-bottom:14px; padding-bottom:4px;}
+  .day-chip{
+    flex-shrink:0; padding:8px 14px; border-radius:20px; background:var(--ink-2); font-size:12px;
+    font-weight:600; cursor:pointer; color:var(--muted); font-family:var(--font-mono);
+  }
+  .day-chip.active{background:var(--gold); color:var(--ink);}
+
+  /* ADD TASK FORM */
+  .add-form{
+    background:var(--ink-2); border-radius:10px; padding:14px; margin-top:16px;
+    display:flex; flex-direction:column; gap:8px;
+  }
+  .add-form input, .add-form select{
+    background:var(--paper); border:none; border-radius:6px; padding:9px 10px; font-size:13px;
+    font-family:var(--font-body); color:var(--text-dark);
+  }
+  .add-form button{
+    background:var(--gold); color:var(--ink); border:none; border-radius:6px; padding:10px; font-weight:700; cursor:pointer; font-size:13px;
+  }
+
+  /* DASHBOARD */
+  .stat-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:18px;}
+  .stat-card{
+    background:var(--paper); color:var(--text-dark); border-radius:10px; padding:16px 14px; text-align:center;
+  }
+  .stat-num{font-family:var(--font-display); font-size:30px; font-weight:700;}
+  .stat-label{font-family:var(--font-mono); font-size:10px; text-transform:uppercase; letter-spacing:1px; color:#666; margin-top:2px;}
+  .bar-row{display:flex; align-items:center; gap:10px; margin-bottom:10px;}
+  .bar-day{width:36px; font-family:var(--font-mono); font-size:11px; color:var(--muted);}
+  .bar-track{flex:1; height:14px; background:var(--ink-2); border-radius:7px; overflow:hidden;}
+  .bar-fill{height:100%; background:linear-gradient(90deg, var(--gold), var(--green)); border-radius:7px; transition:width .4s;}
+  .bar-pct{width:38px; text-align:right; font-family:var(--font-mono); font-size:11px; color:var(--muted);}
+
+  .footnote{font-size:11px; color:var(--muted); text-align:center; margin-top:26px; line-height:1.6; padding:0 10px;}
+  .reset-link{color:var(--red); text-decoration:underline; cursor:pointer;}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="stamp-mark">R</div>
+    <h1>The Register</h1>
+    <div class="subtitle">Daily Task Ledger</div>
+    <div class="date-line" id="todayLine"></div>
+  </header>
+
+  <div id="permBanner" class="perm-banner">
+    <span>Turn on alerts so overdue tasks keep notifying you.</span>
+    <button id="permBtn">Enable</button>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="today">Today</div>
+    <div class="tab" data-tab="week">Week</div>
+    <div class="tab" data-tab="dashboard">Dashboard</div>
+  </div>
+
+  <div class="nag" id="nagBanner"></div>
+
+  <!-- TODAY -->
+  <div class="panel active" id="panel-today">
+    <div class="section-label">Pending</div>
+    <div id="pendingList"></div>
+    <div class="section-label">Completed</div>
+    <div id="doneList"></div>
+
+    <div class="add-form">
+      <input type="text" id="newTitle" placeholder="Task name (e.g. Revise Maths ch.3)">
+      <select id="newCat">
+        <option value="Maths">Maths</option>
+        <option value="DSA">DSA in Python</option>
+        <option value="DS">Data Structure</option>
+        <option value="KOA">KOA</option>
+        <option value="College">College</option>
+        <option value="Routine">Routine</option>
+      </select>
+      <input type="time" id="newTime">
+      <button id="addBtn">Add task for today</button>
+    </div>
+  </div>
+
+  <!-- WEEK -->
+  <div class="panel" id="panel-week">
+    <div class="day-chip-row" id="dayChips"></div>
+    <div id="weekList"></div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="panel" id="panel-dashboard">
+    <div class="stat-grid">
+      <div class="stat-card"><div class="stat-num" id="statToday">0%</div><div class="stat-label">Today</div></div>
+      <div class="stat-card"><div class="stat-num" id="statWeek">0%</div><div class="stat-label">7-day avg</div></div>
+    </div>
+    <div class="section-label">Last 7 Days</div>
+    <div id="weekBars"></div>
+  </div>
+
+  <div class="footnote">
+    Data is stored privately on this device/account only. Add this page to your Home Screen for quick access — alerts fire while the app is open. <span class="reset-link" id="resetLink">Reset all data</span>
+  </div>
+</div>
+
+<script>
+const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const CAT_COLOR = {Maths:'var(--gold)', DSA:'var(--teal)', DS:'var(--blue)', KOA:'var(--purple)', College:'var(--ink)', Routine:'var(--muted)'};
+
+function defaultTemplate(){
+  const weekday = (rot)=>[
+    {time:'06:00', title:'Wake up, freshen up', cat:'Routine'},
+    {time:'06:45', title:'Bath & get ready', cat:'Routine'},
+    {time:'07:15', title:'Breakfast', cat:'Routine'},
+    {time:'07:50', title:'Pack bag, quick revision of notes', cat:'Routine'},
+    {time:'08:20', title:'Leave for college', cat:'College'},
+    {time:'17:00', title:'Freshen up, snacks/tea', cat:'Routine'},
+    {time:'17:30', title:'Maths 4 practice', cat:'Maths'},
+    {time:'18:30', title:rot, cat: rot.includes('KOA')?'KOA':(rot.includes('Data')?'DS':'DS')},
+    {time:'19:45', title:'Dinner', cat:'Routine'},
+    {time:'20:15', title:'DSA in Python (clear backlog)', cat:'DSA'},
+    {time:'21:00', title:'College homework / assignments', cat:'College'},
+    {time:'21:45', title:'Wind down, no screens', cat:'Routine'},
+  ];
+  const weekend = [
+    {time:'08:00', title:'DSA in Python — backlog session', cat:'DSA'},
+    {time:'11:00', title:'Maths 4 — extra practice', cat:'Maths'},
+    {time:'17:00', title:'Data Structure / KOA revision', cat:'DS'},
+  ];
+  let id=1;
+  const tpl = {
+    Mon: weekday('Data Structure study'),
+    Tue: weekday('KOA study'),
+    Wed: weekday('Data Structure study'),
+    Thu: weekday('KOA study'),
+    Fri: weekday('Weekly revision — Maths + DS + KOA'),
+    Sat: weekend,
+    Sun: weekend,
+  };
+  const out = {};
+  for(const d of Object.keys(tpl)){
+    out[d] = tpl[d].map(t=>({...t, id:'t'+(id++)}));
+  }
+  return out;
+}
+
+let TEMPLATE = null;
+let completions = {}; // dateKey -> {taskId: true}
+let lastNotified = {}; // taskId -> timestamp (in-memory)
+let activeWeekDay = DAYS[new Date().getDay()];
+let notifTimer = null;
+
+function pad(n){return n.toString().padStart(2,'0');}
+function dateKey(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+function todayKey(){return dateKey(new Date());}
+function todayDayName(){return DAYS[new Date().getDay()];}
+
+async function loadTemplate(){
+  try{
+    const res = await window.storage.get('all-tasks');
+    TEMPLATE = JSON.parse(res.value);
+  }catch(e){
+    TEMPLATE = defaultTemplate();
+    await window.storage.set('all-tasks', JSON.stringify(TEMPLATE));
+  }
+}
+
+async function saveTemplate(){
+  await window.storage.set('all-tasks', JSON.stringify(TEMPLATE));
+}
+
+async function loadCompletionsFor(key){
+  try{
+    const res = await window.storage.get('done:'+key);
+    return JSON.parse(res.value);
+  }catch(e){
+    return {};
+  }
+}
+
+async function saveCompletionsFor(key, obj){
+  await window.storage.set('done:'+key, JSON.stringify(obj));
+}
+
+async function toggleTask(taskId){
+  const key = todayKey();
+  const map = completions[key] || {};
+  if(map[taskId]) delete map[taskId]; else map[taskId] = true;
+  completions[key] = map;
+  await saveCompletionsFor(key, map);
+  renderToday();
+  renderDashboard();
+}
+
+async function deleteTask(day, taskId){
+  TEMPLATE[day] = TEMPLATE[day].filter(t=>t.id!==taskId);
+  await saveTemplate();
+  renderToday();
+  renderWeek();
+  renderDashboard();
+}
+
+function timeToMinutes(t){
+  const [h,m] = t.split(':').map(Number);
+  return h*60+m;
+}
+
+function nowMinutes(){
+  const n = new Date();
+  return n.getHours()*60+n.getMinutes();
+}
+
+function renderToday(){
+  const day = todayDayName();
+  const tasks = (TEMPLATE[day]||[]).slice().sort((a,b)=>timeToMinutes(a.time)-timeToMinutes(b.time));
+  const doneMap = completions[todayKey()] || {};
+  const pendingEl = document.getElementById('pendingList');
+  const doneEl = document.getElementById('doneList');
+  pendingEl.innerHTML=''; doneEl.innerHTML='';
+  const nm = nowMinutes();
+  let pendingCount=0, doneCount=0;
+
+  tasks.forEach(t=>{
+    const isDone = !!doneMap[t.id];
+    const overdue = !isDone && timeToMinutes(t.time) <= nm;
+    const row = document.createElement('div');
+    row.className = 'task-row' + (overdue?' overdue':'') + (isDone?' done':'');
+    row.innerHTML = `
+      <div class="task-time">${t.time}</div>
+      <div class="task-body">
+        <div class="task-title ${isDone?'strike':''}">${t.title}</div>
+        <div class="task-cat" style="color:${CAT_COLOR[t.cat]||'var(--muted)'}">${t.cat}</div>
+      </div>
+      <button class="check-btn ${isDone?'checked':''}" data-id="${t.id}">${isDone?'✓':''}</button>
+      <button class="del-btn" data-id="${t.id}" data-day="${day}">✕</button>
+    `;
+    if(isDone){ doneEl.appendChild(row); doneCount++; }
+    else{ pendingEl.appendChild(row); pendingCount++; }
+  });
+
+  if(pendingCount===0) pendingEl.innerHTML = '<div class="empty-note">Nothing pending — well done.</div>';
+  if(doneCount===0) doneEl.innerHTML = '<div class="empty-note">Nothing completed yet today.</div>';
+
+  document.querySelectorAll('.check-btn').forEach(b=>{
+    b.onclick = ()=>toggleTask(b.dataset.id);
+  });
+  document.querySelectorAll('.del-btn').forEach(b=>{
+    b.onclick = ()=>deleteTask(b.dataset.day, b.dataset.id);
+  });
+
+  checkOverdueAndNotify(tasks, doneMap, nm);
+}
+
+function renderWeekChips(){
+  const chipsEl = document.getElementById('dayChips');
+  chipsEl.innerHTML='';
+  ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(d=>{
+    const chip = document.createElement('div');
+    chip.className='day-chip'+(d===activeWeekDay?' active':'');
+    chip.textContent=d;
+    chip.onclick=()=>{activeWeekDay=d; renderWeekChips(); renderWeek();};
+    chipsEl.appendChild(chip);
+  });
+}
+
+function renderWeek(){
+  const listEl = document.getElementById('weekList');
+  const tasks = (TEMPLATE[activeWeekDay]||[]).slice().sort((a,b)=>timeToMinutes(a.time)-timeToMinutes(b.time));
+  listEl.innerHTML='';
+  if(tasks.length===0){ listEl.innerHTML='<div class="empty-note">No tasks scheduled.</div>'; return; }
+  tasks.forEach(t=>{
+    const row = document.createElement('div');
+    row.className='task-row';
+    row.style.borderLeftColor = CAT_COLOR[t.cat]||'var(--blue)';
+    row.innerHTML = `
+      <div class="task-time">${t.time}</div>
+      <div class="task-body">
+        <div class="task-title">${t.title}</div>
+        <div class="task-cat" style="color:${CAT_COLOR[t.cat]||'var(--muted)'}">${t.cat}</div>
+      </div>
+      <button class="del-btn" data-id="${t.id}" data-day="${activeWeekDay}">✕</button>
+    `;
+    listEl.appendChild(row);
+  });
+  document.querySelectorAll('#weekList .del-btn').forEach(b=>{
+    b.onclick = ()=>deleteTask(b.dataset.day, b.dataset.id);
+  });
+}
+
+async function renderDashboard(){
+  const key = todayKey();
+  const todayTasks = TEMPLATE[todayDayName()]||[];
+  const doneMap = completions[key] || {};
+  const todayDone = todayTasks.filter(t=>doneMap[t.id]).length;
+  const todayPct = todayTasks.length ? Math.round(100*todayDone/todayTasks.length) : 0;
+  document.getElementById('statToday').textContent = todayPct+'%';
+
+  const barsEl = document.getElementById('weekBars');
+  barsEl.innerHTML='';
+  let sum=0, count=0;
+  const now = new Date();
+  const rows = [];
+  for(let i=6;i>=0;i--){
+    const d = new Date(now); d.setDate(now.getDate()-i);
+    const dk = dateKey(d);
+    const dayName = DAYS[d.getDay()];
+    const dTasks = TEMPLATE[dayName]||[];
+    let dMap = completions[dk];
+    if(dMap===undefined){ dMap = await loadCompletionsFor(dk); completions[dk]=dMap; }
+    const doneN = dTasks.filter(t=>dMap[t.id]).length;
+    const pct = dTasks.length? Math.round(100*doneN/dTasks.length) : 0;
+    sum+=pct; count++;
+    rows.push({label: dayName, pct});
+  }
+  rows.forEach(r=>{
+    const row = document.createElement('div');
+    row.className='bar-row';
+    row.innerHTML = `<div class="bar-day">${r.label}</div><div class="bar-track"><div class="bar-fill" style="width:${r.pct}%"></div></div><div class="bar-pct">${r.pct}%</div>`;
+    barsEl.appendChild(row);
+  });
+  const avg = count? Math.round(sum/count):0;
+  document.getElementById('statWeek').textContent = avg+'%';
+}
+
+function checkOverdueAndNotify(tasks, doneMap, nm){
+  const overdueTasks = tasks.filter(t=>!doneMap[t.id] && timeToMinutes(t.time)<=nm);
+  const nagEl = document.getElementById('nagBanner');
+  if(overdueTasks.length>0){
+    nagEl.style.display='block';
+    nagEl.textContent = overdueTasks.length===1
+      ? `Overdue: "${overdueTasks[0].title}" (${overdueTasks[0].time}) — mark it done or it keeps alerting.`
+      : `${overdueTasks.length} tasks overdue — tap Today to clear them.`;
+  } else {
+    nagEl.style.display='none';
+  }
+
+  const now = Date.now();
+  overdueTasks.forEach(t=>{
+    const last = lastNotified[t.id] || 0;
+    if(now - last > 5*60*1000){ // renag every 5 min
+      lastNotified[t.id] = now;
+      fireNotification(t);
+    }
+  });
+}
+
+function fireNotification(t){
+  if('Notification' in window && Notification.permission==='granted'){
+    try{
+      new Notification('Overdue: '+t.title, {
+        body: `Scheduled for ${t.time} — mark it done in The Register.`,
+        tag: t.id,
+      });
+    }catch(e){}
+  }
+  if(navigator.vibrate) navigator.vibrate([120,60,120]);
+}
+
+function setupTabs(){
+  document.querySelectorAll('.tab').forEach(tab=>{
+    tab.onclick=()=>{
+      document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById('panel-'+tab.dataset.tab).classList.add('active');
+      if(tab.dataset.tab==='dashboard') renderDashboard();
+      if(tab.dataset.tab==='week') { renderWeekChips(); renderWeek(); }
+    };
+  });
+}
+
+function setupPermission(){
+  const banner = document.getElementById('permBanner');
+  if(!('Notification' in window)){ banner.style.display='none'; return; }
+  if(Notification.permission==='granted'){ banner.style.display='none'; return; }
+  document.getElementById('permBtn').onclick = async ()=>{
+    const perm = await Notification.requestPermission();
+    if(perm==='granted') banner.style.display='none';
+  };
+}
+
+async function setupAddTask(){
+  document.getElementById('addBtn').onclick = async ()=>{
+    const title = document.getElementById('newTitle').value.trim();
+    const cat = document.getElementById('newCat').value;
+    const time = document.getElementById('newTime').value;
+    if(!title || !time) return;
+    const day = todayDayName();
+    const id = 'c'+Date.now();
+    TEMPLATE[day] = TEMPLATE[day] || [];
+    TEMPLATE[day].push({id, title, cat, time});
+    await saveTemplate();
+    document.getElementById('newTitle').value='';
+    document.getElementById('newTime').value='';
+    renderToday();
+    renderDashboard();
+  };
+}
+
+function setupReset(){
+  document.getElementById('resetLink').onclick = async ()=>{
+    if(!confirm('This clears your tasks and completion history on this device. Continue?')) return;
+    TEMPLATE = defaultTemplate();
+    await saveTemplate();
+    completions = {};
+    await saveCompletionsFor(todayKey(), {});
+    renderToday(); renderWeek(); renderDashboard();
+  };
+}
+
+async function init(){
+  document.getElementById('todayLine').textContent =
+    new Date().toLocaleDateString('en-IN', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+
+  await loadTemplate();
+  completions[todayKey()] = await loadCompletionsFor(todayKey());
+
+  setupTabs();
+  setupPermission();
+  setupAddTask();
+  setupReset();
+  renderWeekChips();
+  renderToday();
+  renderWeek();
+  renderDashboard();
+
+  notifTimer = setInterval(()=>{
+    const day = todayDayName();
+    const tasks = (TEMPLATE[day]||[]);
+    const doneMap = completions[todayKey()] || {};
+    checkOverdueAndNotify(tasks, doneMap, nowMinutes());
+    // live-refresh the pending list styling without full re-render noise
+    renderToday();
+  }, 30000);
+}
+
+init();
+</script>
+</body>
+</html>
